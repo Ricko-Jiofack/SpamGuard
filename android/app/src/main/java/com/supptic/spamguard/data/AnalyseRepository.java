@@ -67,7 +67,7 @@ public class AnalyseRepository {
             @Override
             public void onFailure(@NonNull Call<T> call, @NonNull Throwable t) {
                 rappel.surResultat(Resultat.erreur(
-                        "Serveur injoignable. Vérifiez que l'API (uvicorn) est démarrée."));
+                        "Erreur réseau : " + t.getMessage()));
             }
         });
     }
