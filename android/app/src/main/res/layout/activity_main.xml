@@ -76,6 +76,20 @@
                     android:textColor="@color/on_primary"
                     android:textSize="15sp" />
 
+                <!-- Partie C : pastille d'état du serveur hébergé -->
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipServeur"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/sante_verification"
+                    android:textColor="@color/on_primary"
+                    app:chipBackgroundColor="@color/on_primary_20"
+                    app:chipIcon="@drawable/ic_shield"
+                    app:chipIconTint="@color/on_primary"
+                    app:chipStrokeWidth="0dp" />
+
             </LinearLayout>
 
             <!-- Carte de saisie -->
