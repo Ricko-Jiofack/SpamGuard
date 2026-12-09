@@ -2,8 +2,8 @@ package com.supptic.spamguard.ui;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.res.ColorStateList;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -19,13 +19,15 @@ import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputLayout;
 import com.supptic.spamguard.R;
+import com.supptic.spamguard.model.EtatServeur;
 import com.supptic.spamguard.model.ReponseAnalyse;
 import com.supptic.spamguard.viewmodel.AnalyseViewModel;
-import android.content.Intent;
+
 public class MainActivity extends AppCompatActivity {
 
     private AnalyseViewModel viewModel;
@@ -33,6 +35,7 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton btnAnalyser;
     private LinearProgressIndicator progress;
     private MaterialCardView cardResultat;
+    private Chip chipServeur;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,17 +49,17 @@ public class MainActivity extends AppCompatActivity {
 
         // Menu de la barre (entrées ajoutées aux étapes 5 et 6)
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
-  toolbar.setOnMenuItemClickListener(item -> {
-        if (item.getItemId() == R.id.action_modele) {
-            startActivity(new Intent(this, ModeleActivity.class));
-            return true;
-        }
-        if (item.getItemId() == R.id.action_historique) {
-            startActivity(new Intent(this, HistoriqueActivity.class));
-            return true;
-        }
-        return false;
-    });
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_modele) {
+                startActivity(new Intent(this, ModeleActivity.class));
+                return true;
+            }
+            if (item.getItemId() == R.id.action_historique) {
+                startActivity(new Intent(this, HistoriqueActivity.class));
+                return true;
+            }
+            return false;
+        });
 
         // Bouton Coller
         findViewById(R.id.btnColler).setOnClickListener(v -> collerDepuisPressePapiers());
@@ -91,7 +94,54 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        // Partie C : la pastille d'état du serveur
+        chipServeur = findViewById(R.id.chipServeur);
+        chipServeur.setOnClickListener(v -> {
+            afficherPastille(getString(R.string.sante_verification), R.color.on_primary_20);
+            viewModel.verifierServeur();
+        });
+
+        viewModel.getEtatServeur().observe(this, resultat -> {
+            if (resultat == null) {
+                return;
+            }
+            switch (resultat.etat) {
+                case CHARGEMENT:
+                    afficherPastille(getString(R.string.sante_verification),
+                            R.color.on_primary_20);
+                    break;
+                case SUCCES:
+                    EtatServeur etat = resultat.donnees;
+                    if (etat != null && "ok".equals(etat.getStatut())) {
+                        afficherPastille(getString(R.string.sante_en_ligne), R.color.safe);
+                    } else {
+                        afficherPastille(getString(R.string.sante_hors_ligne), R.color.danger);
+                    }
+                    break;
+                case ERREUR:
+                default:
+                    afficherPastille(getString(R.string.sante_hors_ligne), R.color.danger);
+                    break;
+            }
+        });
+
         btnAnalyser.setOnClickListener(v -> lancerAnalyse());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Partie C : on revérifie le serveur à chaque retour sur l'écran
+        if (chipServeur != null) {
+            afficherPastille(getString(R.string.sante_verification), R.color.on_primary_20);
+            viewModel.verifierServeur();
+        }
+    }
+
+    private void afficherPastille(String texte, int couleurRes) {
+        chipServeur.setText(texte);
+        chipServeur.setChipBackgroundColor(
+                ColorStateList.valueOf(ContextCompat.getColor(this, couleurRes)));
     }
 
     private void lancerAnalyse() {

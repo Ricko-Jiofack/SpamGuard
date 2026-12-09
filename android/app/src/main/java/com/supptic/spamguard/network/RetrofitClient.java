@@ -8,8 +8,9 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class RetrofitClient {
 
-    // Émulateur Android -> PC hôte
-    private static final String BASE_URL = "http://127.0.0.1:8000/";
+    // Partie B : API hébergée (le "/" final est obligatoire)
+    // Avant : "http://127.0.0.1:8000/" (émulateur + adb reverse)
+    private static final String BASE_URL = "https://spamguard.sikapal.org/";
 
     private static ApiService api;
 

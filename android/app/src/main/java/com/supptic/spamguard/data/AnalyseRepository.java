@@ -1,11 +1,14 @@
 package com.supptic.spamguard.data;
 
+import android.util.Log;
+
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.google.gson.JsonParser;
 import com.supptic.spamguard.model.Analyse;
+import com.supptic.spamguard.model.EtatServeur;
 import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
 import com.supptic.spamguard.model.RequeteAnalyse;
@@ -20,6 +23,8 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class AnalyseRepository {
+
+    private static final String TAG = "SpamGuard";
 
     private static AnalyseRepository instance;
     private final ApiService api = RetrofitClient.getApi();
@@ -36,7 +41,7 @@ public class AnalyseRepository {
     public void analyser(String texte, Rappel<ReponseAnalyse> rappel) {
         executer(api.analyser(new RequeteAnalyse(texte)), resultat -> {
             if (resultat.etat == Resultat.Etat.SUCCES) {
-                // Nouvelle liste (la plus récente en premier) pour que DiffUtil voie le changement 
+                // Nouvelle liste (la plus récente en premier) pour que DiffUtil voie le changement
                 List<Analyse> liste = new ArrayList<>(historique.getValue());
                 liste.add(0, new Analyse(texte, resultat.donnees));
                 historique.setValue(liste);
@@ -47,6 +52,11 @@ public class AnalyseRepository {
 
     public void infosModele(Rappel<InfosModele> rappel) {
         executer(api.infosModele(), rappel);
+    }
+
+    // Partie C : vérifie que le serveur hébergé répond
+    public void verifierServeur(Rappel<EtatServeur> rappel) {
+        executer(api.sante(), rappel);
     }
 
     public void viderHistorique() {
@@ -60,14 +70,18 @@ public class AnalyseRepository {
                 if (response.isSuccessful()) {
                     rappel.surResultat(Resultat.succes(response.body()));
                 } else {
-                    rappel.surResultat(Resultat.erreur(messageErreur(response)));
+                    String message = messageErreur(response);
+                    Log.e(TAG, message + " sur " + call.request().url());
+                    rappel.surResultat(Resultat.erreur(message));
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<T> call, @NonNull Throwable t) {
-                rappel.surResultat(Resultat.erreur(
-                        "Erreur réseau : " + t.getMessage()));
+                // Partie D : nom de l'exception + message, et trace dans Logcat
+                String message = t.getClass().getSimpleName() + " : " + t.getMessage();
+                Log.e(TAG, "Échec de l'appel " + call.request().url(), t);
+                rappel.surResultat(Resultat.erreur(message));
             }
         });
     }
@@ -80,4 +94,4 @@ public class AnalyseRepository {
             return "Erreur " + response.code();
         }
     }
-} 
+}
